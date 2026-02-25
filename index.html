@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISU Server Infrastructure</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-purple: #a855f7;
+            --neon-pink: #ec4899;
+            --neon-green: #22d3ee;
+            --dark-bg: #0a0a0f;
+            --card-bg: rgba(15, 15, 25, 0.8);
+            --card-border: rgba(0, 240, 255, 0.12);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --text-dim: #64748b;
+            --text-main: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        code, .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ── Grid Background ── */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image:
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .grid-bg::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 80%, rgba(168, 85, 247, 0.06) 0%, transparent 50%);
+        }
+
+        /* ── Navbar ── */
+        .navbar-custom {
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .navbar-brand .brand-icon {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+
+        .nav-link {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-dim) !important;
+            transition: color 0.3s;
+        }
+
+        .nav-link:hover { color: var(--neon-cyan) !important; }
+
+        /* ── Hero ── */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            padding: 120px 0 80px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 100px;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            background: rgba(0, 240, 255, 0.05);
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--neon-cyan);
+            margin-bottom: 24px;
+        }
+
+        .hero-badge .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 .gradient-text {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: 1.15rem;
+            color: var(--text-dim);
+            max-width: 540px;
+            line-height: 1.7;
+            margin-bottom: 40px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            max-width: 600px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px 12px;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            transition: border-color 0.3s, transform 0.3s;
+        }
+
+        .stat-item:hover {
+            border-color: rgba(0, 240, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .stat-num {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* ── Hero Terminal ── */
+        .hero-terminal {
+            background: rgba(10, 10, 18, 0.9);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 240, 255, 0.05);
+        }
+
+        .terminal-header {
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #ff5f57; }
+        .terminal-dot.yellow { background: #febc2e; }
+        .terminal-dot.green { background: #28c840; }
+
+        .terminal-title {
+            flex: 1;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .terminal-body {
+            padding: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            line-height: 1.8;
+            min-height: 320px;
+        }
+
+        .terminal-body .prompt { color: var(--neon-green); }
+        .terminal-body .cmd { color: #f8fafc; }
+        .terminal-body .output { color: var(--text-dim); }
+        .terminal-body .success { color: #22c55e; }
+        .terminal-body .info { color: var(--neon-cyan); }
+        .terminal-body .warn { color: #f59e0b; }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: var(--neon-cyan);
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* ── Section Shared ── */
+        section {
+            padding: 100px 0;
+        }
+
+        .section-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            font-weight: 600;
+            color: var(--neon-cyan);
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
+        }
+
+        .section-desc {
+            color: var(--text-dim);
+            max-width: 600px;
+            line-height: 1.7;
+            margin-bottom: 48px;
+        }
+
+        /* ── Architecture Diagram ── */
+        .arch-diagram {
+            position: relative;
+            padding: 48px 0;
+        }
+
+        .arch-layer {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .arch-layer-label {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-dim);
+            writing-mode: vertical-lr;
+            text-orientation: mixed;
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+        .arch-node {
+            padding: 14px 24px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            text-align: center;
+            min-width: 140px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .arch-node:hover {
+            border-color: var(--neon-cyan);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 240, 255, 0.1);
+        }
+
+        .arch-node .node-icon {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .arch-node .node-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: block;
+        }
+
+        .arch-node .node-port {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--neon-cyan);
+            margin-top: 4px;
+            display: block;
+        }
+
+        .arch-connector {
+            text-align: center;
+            padding: 8px 0;
+            color: rgba(0, 240, 255, 0.3);
+            font-size: 1.2rem;
+        }
+
+        .arch-node.highlight-cyan { border-color: rgba(0, 240, 255, 0.3); }
+        .arch-node.highlight-purple { border-color: rgba(168, 85, 247, 0.3); }
+        .arch-node.highlight-pink { border-color: rgba(236, 72, 153, 0.3); }
+        .arch-node.highlight-green { border-color: rgba(34, 197, 94, 0.3); }
+
+        /* ── Service Cards ── */
+        .service-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 32px;
+            height: 100%;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .service-card:hover {
+            border-color: rgba(0, 240, 255, 0.25);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), 0 0 30px rgba(0, 240, 255, 0.05);
+        }
+
+        .service-card:hover::before { opacity: 1; }
+
+        .service-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+
+        .icon-cyan { background: rgba(0, 240, 255, 0.1); color: var(--neon-cyan); }
+        .icon-purple { background: rgba(168, 85, 247, 0.1); color: var(--neon-purple); }
+        .icon-pink { background: rgba(236, 72, 153, 0.1); color: var(--neon-pink); }
+        .icon-green { background: rgba(34, 197, 94, 0.1); color: #22c55e; }
+        .icon-amber { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .icon-blue { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+
+        .service-card h5 {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 4px;
+        }
+
+        .service-port {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--neon-cyan);
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+
+        .service-card p {
+            color: var(--text-dim);
+            font-size: 0.88rem;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .service-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-dim);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* ── Skills Section ── */
+        .skill-flow {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 40px;
+        }
+
+        .flow-steps {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        .flow-step {
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .flow-arrow {
+            color: var(--neon-cyan);
+            font-size: 1.1rem;
+        }
+
+        .skill-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            height: 100%;
+            transition: all 0.3s;
+        }
+
+        .skill-card:hover {
+            border-color: rgba(168, 85, 247, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .skill-card .skill-icon {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .skill-card h6 {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+        }
+
+        .skill-card p {
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .skill-tech {
+            margin-top: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--neon-purple);
+        }
+
+        /* ── Audio Pipeline ── */
+        .pipeline-row {
+            display: flex;
+            align-items: stretch;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .pipeline-block {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.3s;
+        }
+
+        .pipeline-block:hover {
+            border-color: rgba(236, 72, 153, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .pipeline-block h5 {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pipeline-block h5 i { color: var(--neon-pink); }
+
+        .provider-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .provider-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .provider-list li:last-child { border: none; }
+
+        .provider-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(0, 240, 255, 0.08);
+            color: var(--neon-cyan);
+        }
+
+        /* ── Security ── */
+        .security-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .security-item {
+            display: flex;
+            gap: 16px;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            transition: all 0.3s;
+        }
+
+        .security-item:hover {
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+
+        .security-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+        }
+
+        .security-item h6 {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        .security-item p {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        /* ── Monitoring ── */
+        .monitor-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            height: 100%;
+        }
+
+        .monitor-card h6 {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ws-event {
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ws-event .event-name { color: var(--neon-cyan); }
+        .ws-event .event-desc { color: var(--text-dim); font-family: 'Inter', sans-serif; }
+
+        /* ── RAM Watchdog ── */
+        .watchdog-stages {
+            display: flex;
+            gap: 12px;
+            flex-direction: column;
+        }
+
+        .stage {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stage-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .stage-1 .stage-num { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .stage-2 .stage-num { background: rgba(249, 115, 22, 0.15); color: #f97316; }
+        .stage-3 .stage-num { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+        .stage-info {
+            flex: 1;
+        }
+
+        .stage-info strong {
+            font-size: 0.85rem;
+            display: block;
+        }
+
+        .stage-info span {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        .stage-threshold {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        /* ── Tech Footer ── */
+        .tech-footer {
+            border-top: 1px solid var(--card-border);
+            padding: 60px 0 40px;
+        }
+
+        .tech-logos {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+
+        .tech-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .tech-logo:hover { color: var(--neon-cyan); }
+
+        .tech-logo i {
+            font-size: 1.8rem;
+        }
+
+        .footer-line {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.78rem;
+        }
+
+        .footer-line a {
+            color: var(--neon-cyan);
+            text-decoration: none;
+        }
+
+        /* ── Animations ── */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+            .pipeline-row { flex-direction: column; }
+            .flow-steps { flex-direction: column; }
+            .flow-arrow { transform: rotate(90deg); }
+            .arch-layer { gap: 10px; }
+            .arch-node { min-width: 110px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="grid-bg"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <span class="brand-icon"><i class="fas fa-server"></i></span> ISU Server
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navMenu">
+                <ul class="navbar-nav ms-auto gap-1">
+                    <li class="nav-item"><a class="nav-link" href="#architecture">Architektur</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#skills">Skills</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#audio">Audio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#security">Security</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#monitoring">Monitoring</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <div class="hero-badge">
+                        <span class="pulse"></span>
+                        System Online
+                    </div>
+                    <h1>
+                        Private AI<br>
+                        <span class="gradient-text">Infrastructure</span>
+                    </h1>
+                    <p class="hero-sub">
+                        Ein vollständig selbst-gehostetes AI-System mit lokalem LLM, Echtzeit-Audio-Pipeline,
+                        autonomer Web-Automatisierung und sicherer Tunnel-Architektur.
+                    </p>
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <span class="stat-num" data-count="7">0</span>
+                            <span class="stat-label">Services</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num" data-count="7">0</span>
+                            <span class="stat-label">Skills</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num" data-count="4">0</span>
+                            <span class="stat-label">API Provider</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num" data-count="16">0</span>
+                            <span class="stat-label">GB RAM</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="hero-terminal">
+                        <div class="terminal-header">
+                            <span class="terminal-dot red"></span>
+                            <span class="terminal-dot yellow"></span>
+                            <span class="terminal-dot green"></span>
+                            <span class="terminal-title">server@isu ~ systemctl status</span>
+                        </div>
+                        <div class="terminal-body" id="terminal">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+        <div class="container">
+            <div class="text-center fade-up">
+                <div class="section-label">Architektur</div>
+                <h2 class="section-title">Wie alles zusammenarbeitet</h2>
+                <p class="section-desc mx-auto">
+                    Vom Client bis zum lokalen LLM &mdash; jede Schicht hat eine klare Aufgabe.
+                    Alle Ports sind auf 127.0.0.1 gebunden, der einzige Zugang ist der Cloudflare Tunnel.
+                </p>
+            </div>
+
+            <div class="arch-diagram fade-up">
+                <!-- Layer 1: External -->
+                <div class="arch-layer">
+                    <div class="arch-node highlight-cyan">
+                        <span class="node-icon"><i class="fas fa-globe"></i></span>
+                        <span class="node-name">Client (Browser / App)</span>
+                        <span class="node-port">HTTPS</span>
+                    </div>
+                </div>
+                <div class="arch-connector"><i class="fas fa-arrow-down"></i> <small class="mono" style="font-size:0.7rem">TLS encrypted</small> <i class="fas fa-arrow-down"></i></div>
+
+                <!-- Layer 2: Edge -->
+                <div class="arch-layer">
+                    <div class="arch-node highlight-cyan">
+                        <span class="node-icon"><i class="fas fa-shield-halved"></i></span>
+                        <span class="node-name">Cloudflare Tunnel</span>
+                        <span class="node-port">cloudflared.service</span>
+                    </div>
+                </div>
+                <div class="arch-connector"><i class="fas fa-arrow-down"></i> <small class="mono" style="font-size:0.7rem">localhost:51384</small> <i class="fas fa-arrow-down"></i></div>
+
+                <!-- Layer 3: Gateway -->
+                <div class="arch-layer">
+                    <div class="arch-node highlight-purple" style="min-width: 200px;">
+                        <span class="node-icon"><i class="fas fa-brain"></i></span>
+                        <span class="node-name">OpenClaw Gateway</span>
+                        <span class="node-port">:51384 &rarr; :18789 (Docker)</span>
+                    </div>
+                    <div class="arch-node highlight-purple">
+                        <span class="node-icon"><i class="fas fa-satellite-dish"></i></span>
+                        <span class="node-name">ISU-OS-API</span>
+                        <span class="node-port">:8787 (HTTP + WS)</span>
+                    </div>
+                </div>
+                <div class="arch-connector">
+                    <i class="fas fa-arrow-down"></i>&nbsp;&nbsp;
+                    <i class="fas fa-arrows-left-right" style="color: rgba(168,85,247,0.4)"></i>&nbsp;&nbsp;
+                    <i class="fas fa-arrow-down"></i>
+                </div>
+
+                <!-- Layer 4: Processing -->
+                <div class="arch-layer">
+                    <div class="arch-node highlight-green">
+                        <span class="node-icon"><i class="fas fa-microchip"></i></span>
+                        <span class="node-name">Ollama + Proxy</span>
+                        <span class="node-port">:11434</span>
+                    </div>
+                    <div class="arch-node highlight-pink">
+                        <span class="node-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
+                        <span class="node-name">Skills Engine</span>
+                        <span class="node-port">7 Skills</span>
+                    </div>
+                    <div class="arch-node highlight-pink">
+                        <span class="node-icon"><i class="fas fa-microphone"></i></span>
+                        <span class="node-name">Audio Pipeline</span>
+                        <span class="node-port">:8788 / :8789</span>
+                    </div>
+                    <div class="arch-node highlight-green">
+                        <span class="node-icon"><i class="fas fa-box"></i></span>
+                        <span class="node-name">Sandbox</span>
+                        <span class="node-port">Docker containers</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services -->
+    <section id="services">
+        <div class="container">
+            <div class="fade-up">
+                <div class="section-label">Core Services</div>
+                <h2 class="section-title">Die Bausteine des Systems</h2>
+                <p class="section-desc">
+                    Jeder Service ist ein eigenständiger Prozess mit klarer Verantwortung.
+                    Alle laufen als systemd-Units oder Docker Container.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                <!-- OpenClaw -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="service-card">
+                        <div class="service-icon icon-purple"><i class="fas fa-brain"></i></div>
+                        <h5>OpenClaw Gateway</h5>
+                        <span class="service-port">127.0.0.1:51384</span>
+                        <p>
+                            Das AI-Herzstück. Orchestriert LLM-Anfragen, verwaltet Sessions, steuert Skills
+                            und leitet Chat-Nachrichten an das lokale Modell oder Cloud-Provider weiter.
+                        </p>
+                        <div class="service-tags">
+                            <span class="tag">Docker</span>
+                            <span class="tag">Node.js</span>
+                            <span class="tag">WebSocket RPC</span>
+                            <span class="tag">Sandbox</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ISU-OS-API -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="service-card">
+                        <div class="service-icon icon-cyan"><i class="fas fa-satellite-dish"></i></div>
+                        <h5>ISU-OS-API</h5>
+                        <span class="service-port">127.0.0.1:8787</span>
+                        <p>
+                            Die Brücke zwischen Flutter-App und Server. HTTP + WebSocket API
+                            für Chat, Audio, Terminal, Metrics, Telegram und Server-Kontrolle.
+                        </p>
+                        <div class="service-tags">
+                            <span class="tag">Node.js</span>
+                            <span class="tag">HTTP</span>
+                            <span class="tag">WebSocket</span>
+                            <span class="tag">ESM</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ollama -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="service-card">
+                        <div class="service-icon icon-green"><i class="fas fa-microchip"></i></div>
+                        <h5>Ollama LLM</h5>
+                        <span class="service-port">0.0.0.0:11434</span>
+                        <p>
+                            Lokale LLM-Inferenz mit Qwen3 1.7B. KV-Cache q8_0, 16k Kontext,
+                            ~48 tok/s Prompt-Eval. Modell bleibt 24h geladen (kein Cold-Start).
+                        </p>
+                        <div class="service-tags">
+                            <span class="tag">Qwen3 1.7B</span>
+                            <span class="tag">CPU-only</span>
+                            <span class="tag">q8_0 KV</span>
+                            <span class="tag">Flash Attn</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ollama Proxy -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="service-card">
+                        <div class="service-icon icon-amber"><i class="fas fa-shuffle"></i></div>
+                        <h5>Ollama Proxy</h5>
+                        <span class="service-port">localhost:11434 (container)</span>
+                        <p>
+                            Konvertiert OpenAI <code>/v1/chat/completions</code> zu nativem
+                            <code>/api/chat</code> mit erzwungenem Streaming. Verhindert HTTP 500 bei langer Prompt-Eval.
+                        </p>
+                        <div class="service-tags">
+                            <span class="tag">Node.js</span>
+                            <span class="tag">SSE</span>
+                            <span class="tag">Stream Proxy</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cloudflare Tunnel -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="service-card">
+                        <div class="service-icon icon-blue"><i class="fas fa-shield-halved"></i></div>
+                        <h5>Cloudflare Tunnel</h5>
+                        <span class="service-port">cloudflared.service</span>
+                        <p>
+                            Sicherer HTTPS-Zugang zum Server, ohne offene Ports.
+                            End-to-End verschlüsselt. Verbindet die Welt mit <code>localhost:51384</code>.
+                        </p>
+                        <div class="service-tags">
+                            <span class="tag">Zero Trust</span>
+                            <span class="tag">TLS</span>
+                            <span class="tag">systemd</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audio Services -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="service-card">
+                        <div class="service-icon icon-pink"><i class="fas fa-headphones"></i></div>
+                        <h5>Audio Services</h5>
+                        <span class="service-port">:8788 (STT) / :8789 (Voice)</span>
+                        <p>
+                            Persistent STT-Server (Whisper) und Voice-Cloning-Service.
+                            Unterstützt Offline-Betrieb mit Vosk und Piper.
+                        </p>
+                        <div class="service-tags">
+                            <span class="tag">Python</span>
+                            <span class="tag">Whisper</span>
+                            <span class="tag">Google TTS</span>
+                            <span class="tag">Voice Clone</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Skills & Tools -->
+    <section id="skills" style="background: rgba(168, 85, 247, 0.02);">
+        <div class="container">
+            <div class="fade-up">
+                <div class="section-label">Skills & Tools</div>
+                <h2 class="section-title">Was OpenClaw alles kann</h2>
+                <p class="section-desc">
+                    Skills erweitern OpenClaw um spezialisierte Fähigkeiten.
+                    Jeder Skill ist ein eigenständiges Tool, das der Agent autonom aufrufen kann.
+                </p>
+            </div>
+
+            <!-- Flow diagram -->
+            <div class="skill-flow fade-up">
+                <h6 class="text-center mb-1" style="font-weight: 700; font-size: 0.9rem;">
+                    <i class="fas fa-diagram-project" style="color: var(--neon-purple);"></i>
+                    Skill-Ausführungsfluss
+                </h6>
+                <p class="text-center mb-0" style="font-size: 0.8rem; color: var(--text-dim);">
+                    Vom Benutzer-Prompt bis zum fertigen Ergebnis
+                </p>
+                <div class="flow-steps">
+                    <div class="flow-step">
+                        <i class="fas fa-user" style="color: var(--neon-cyan);"></i><br>
+                        User Prompt
+                    </div>
+                    <span class="flow-arrow"><i class="fas fa-chevron-right"></i></span>
+                    <div class="flow-step">
+                        <i class="fas fa-brain" style="color: var(--neon-purple);"></i><br>
+                        OpenClaw Agent
+                    </div>
+                    <span class="flow-arrow"><i class="fas fa-chevron-right"></i></span>
+                    <div class="flow-step">
+                        <i class="fas fa-terminal" style="color: #f59e0b;"></i><br>
+                        Skill CLI / API
+                    </div>
+                    <span class="flow-arrow"><i class="fas fa-chevron-right"></i></span>
+                    <div class="flow-step">
+                        <i class="fas fa-gears" style="color: var(--neon-pink);"></i><br>
+                        Verarbeitung
+                    </div>
+                    <span class="flow-arrow"><i class="fas fa-chevron-right"></i></span>
+                    <div class="flow-step">
+                        <i class="fas fa-message" style="color: #22c55e;"></i><br>
+                        Antwort
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Stealth Browser -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="skill-card">
+                        <span class="skill-icon"><i class="fas fa-ghost"></i></span>
+                        <h6>Stealth Browser</h6>
+                        <p>
+                            Undetectable Web-Automatisierung mit nodriver.
+                            Kein WebDriver-Fingerprint. Headless Chrome hinter Xvfb,
+                            persistente Cookies, Screenshots, JS-Eval.
+                        </p>
+                        <div class="skill-tech">nodriver + Chrome + Xvfb + Unix Socket</div>
+                    </div>
+                </div>
+
+                <!-- Brave Search -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="skill-card">
+                        <span class="skill-icon"><i class="fas fa-magnifying-glass"></i></span>
+                        <h6>Brave API Search</h6>
+                        <p>
+                            Echtzeit-Websuche über die Brave Search API.
+                            Liefert aktuelle Ergebnisse ohne Tracking.
+                        </p>
+                        <div class="skill-tech">Brave Search API</div>
+                    </div>
+                </div>
+
+                <!-- DuckDuckGo -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="skill-card">
+                        <span class="skill-icon"><i class="fas fa-search"></i></span>
+                        <h6>DuckDuckGo Search</h6>
+                        <p>
+                            Fallback-Websuche über DuckDuckGo.
+                            Kein API-Key nötig, unbegrenzte Anfragen.
+                        </p>
+                        <div class="skill-tech">DDG Instant Answer API</div>
+                    </div>
+                </div>
+
+                <!-- Deep Scraper -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="skill-card">
+                        <span class="skill-icon"><i class="fas fa-spider"></i></span>
+                        <h6>Deep Scraper</h6>
+                        <p>
+                            Extrahiert strukturierte Inhalte aus Webseiten.
+                            Verarbeitet HTML zu sauberem Text für den Agent.
+                        </p>
+                        <div class="skill-tech">HTML Parser + Content Extraction</div>
+                    </div>
+                </div>
+
+                <!-- Vision Sandbox -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="skill-card">
+                        <span class="skill-icon"><i class="fas fa-eye"></i></span>
+                        <h6>Vision Sandbox</h6>
+                        <p>
+                            Bildanalyse und visuelles Verständnis.
+                            Nutzt Google Vision API für OCR und Objekt-Erkennung.
+                        </p>
+                        <div class="skill-tech">Google Vision API</div>
+                    </div>
+                </div>
+
+                <!-- GoPlaces -->
+                <div class="col-md-6 col-lg-4 fade-up">
+                    <div class="skill-card">
+                        <span class="skill-icon"><i class="fas fa-map-location-dot"></i></span>
+                        <h6>GoPlaces & Local Places</h6>
+                        <p>
+                            Standortbasierte Suche nach Orten, Geschäften
+                            und lokalen Informationen.
+                        </p>
+                        <div class="skill-tech">Places API</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Audio Pipeline -->
+    <section id="audio">
+        <div class="container">
+            <div class="fade-up">
+                <div class="section-label">Audio Pipeline</div>
+                <h2 class="section-title">Sprechen und Verstehen</h2>
+                <p class="section-desc">
+                    Vollständige Audio-Pipeline mit mehreren Providern.
+                    Von Sprache zu Text, Text zu Sprache und Voice Cloning.
+                </p>
+            </div>
+
+            <div class="pipeline-row fade-up">
+                <!-- STT -->
+                <div class="pipeline-block">
+                    <h5><i class="fas fa-microphone"></i> Speech-to-Text</h5>
+                    <ul class="provider-list">
+                        <li>
+                            <span class="provider-badge">OpenAI</span>
+                            Whisper (persistent server :8788)
+                        </li>
+                        <li>
+                            <span class="provider-badge">Google</span>
+                            Google Cloud STT (42 DE Stimmen)
+                        </li>
+                        <li>
+                            <span class="provider-badge">Offline</span>
+                            Vosk (lokal, kein API-Key)
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- TTS -->
+                <div class="pipeline-block">
+                    <h5><i class="fas fa-volume-high"></i> Text-to-Speech</h5>
+                    <ul class="provider-list">
+                        <li>
+                            <span class="provider-badge">OpenAI</span>
+                            TTS mit mehreren Stimmen
+                        </li>
+                        <li>
+                            <span class="provider-badge">Google</span>
+                            Google Cloud TTS (42 DE Stimmen)
+                        </li>
+                        <li>
+                            <span class="provider-badge">Offline</span>
+                            Piper (Streaming, Satz-Splitting)
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Voice Clone -->
+                <div class="pipeline-block">
+                    <h5><i class="fas fa-clone"></i> Voice Cloning</h5>
+                    <ul class="provider-list">
+                        <li>
+                            <span class="provider-badge">:8789</span>
+                            Eigene Stimme klonen
+                        </li>
+                        <li>
+                            <span class="provider-badge">API</span>
+                            Stimmen verwalten (list/test/delete)
+                        </li>
+                        <li>
+                            <span class="provider-badge">ISU</span>
+                            Integration via isu-voice.service
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Security -->
+    <section id="security" style="background: rgba(34, 197, 94, 0.02);">
+        <div class="container">
+            <div class="fade-up">
+                <div class="section-label">Security</div>
+                <h2 class="section-title">Sicherheit auf jeder Ebene</h2>
+                <p class="section-desc">
+                    Kein Port offen. Kein direkter Zugang. Alles hinter dem Tunnel.
+                </p>
+            </div>
+
+            <div class="security-grid fade-up">
+                <div class="security-item">
+                    <div class="security-icon"><i class="fas fa-lock"></i></div>
+                    <div>
+                        <h6>Port Binding 127.0.0.1</h6>
+                        <p>Alle Services binden ausschließlich auf localhost. Kein externer Zugriff möglich.</p>
+                    </div>
+                </div>
+                <div class="security-item">
+                    <div class="security-icon"><i class="fas fa-tunnel"></i></div>
+                    <div>
+                        <h6>Cloudflare Tunnel</h6>
+                        <p>End-to-End verschlüsselter Zugang. Keine offenen Ports, kein Port-Forwarding.</p>
+                    </div>
+                </div>
+                <div class="security-item">
+                    <div class="security-icon"><i class="fas fa-box"></i></div>
+                    <div>
+                        <h6>Docker Sandbox</h6>
+                        <p>Tool-Ausführung in isolierten Containern (bookworm-slim). Keine Risiken für den Host.</p>
+                    </div>
+                </div>
+                <div class="security-item">
+                    <div class="security-icon"><i class="fas fa-user-shield"></i></div>
+                    <div>
+                        <h6>DM Allowlist</h6>
+                        <p>WhatsApp & Telegram nur für autorisierte Benutzer. Fremde werden komplett ignoriert.</p>
+                    </div>
+                </div>
+                <div class="security-item">
+                    <div class="security-icon"><i class="fas fa-tower-broadcast"></i></div>
+                    <div>
+                        <h6>mDNS deaktiviert</h6>
+                        <p>Kein Network Discovery. Server ist unsichtbar im lokalen Netzwerk.</p>
+                    </div>
+                </div>
+                <div class="security-item">
+                    <div class="security-icon"><i class="fas fa-ban"></i></div>
+                    <div>
+                        <h6>Fail2ban</h6>
+                        <p>Automatische IP-Sperre nach fehlgeschlagenen Login-Versuchen.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Monitoring -->
+    <section id="monitoring">
+        <div class="container">
+            <div class="fade-up">
+                <div class="section-label">Monitoring</div>
+                <h2 class="section-title">Echtzeit-Überwachung</h2>
+                <p class="section-desc">
+                    WebSocket-basierte Metrics alle 5 Sekunden. RAM Watchdog mit 3-stufiger Eskalation.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                <!-- WebSocket Events -->
+                <div class="col-lg-6 fade-up">
+                    <div class="monitor-card">
+                        <h6><i class="fas fa-plug" style="color: var(--neon-cyan);"></i> WebSocket API Events</h6>
+
+                        <div class="ws-event">
+                            <span class="event-name">chat.send / chat.message</span>
+                            <span class="event-desc">Chat-Nachrichten</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">metrics.subscribe</span>
+                            <span class="event-desc">CPU, RAM, Disk, Network</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">server.status</span>
+                            <span class="event-desc">Service-Health-Check</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">server.cleanup</span>
+                            <span class="event-desc">RAM-Bereinigung</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">server.emergency_stop</span>
+                            <span class="event-desc">Notfall-Stopp</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">server.service</span>
+                            <span class="event-desc">Service start/stop/restart</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">terminal.exec</span>
+                            <span class="event-desc">Remote Terminal</span>
+                        </div>
+                        <div class="ws-event">
+                            <span class="event-name">telegram.*</span>
+                            <span class="event-desc">Telegram Integration</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RAM Watchdog -->
+                <div class="col-lg-6 fade-up">
+                    <div class="monitor-card">
+                        <h6><i class="fas fa-memory" style="color: #f59e0b;"></i> RAM Watchdog</h6>
+                        <p style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 16px;">
+                            Läuft jede Minute via cron. Eskaliert automatisch bei RAM-Knappheit.
+                        </p>
+
+                        <div class="watchdog-stages">
+                            <div class="stage stage-1">
+                                <span class="stage-num">1</span>
+                                <div class="stage-info">
+                                    <strong>Sandbox Cleanup</strong>
+                                    <span>Gestoppte Container + Docker Prune</span>
+                                </div>
+                                <span class="stage-threshold">&lt; 2 GB frei</span>
+                            </div>
+                            <div class="stage stage-2">
+                                <span class="stage-num">2</span>
+                                <div class="stage-info">
+                                    <strong>Ollama Unload</strong>
+                                    <span>Alle Modelle aus RAM entladen</span>
+                                </div>
+                                <span class="stage-threshold">&lt; 1.5 GB frei</span>
+                            </div>
+                            <div class="stage stage-3">
+                                <span class="stage-num">3</span>
+                                <div class="stage-info">
+                                    <strong>Ollama Restart</strong>
+                                    <span>Service komplett neu starten</span>
+                                </div>
+                                <span class="stage-threshold">&lt; 800 MB frei</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 p-3" style="background: rgba(255,255,255,0.02); border-radius: 10px; border: 1px solid rgba(255,255,255,0.05);">
+                            <div style="font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px;">Zusätzliche Schutzmaßnahmen:</div>
+                            <div style="font-size: 0.8rem;">
+                                <code style="color: var(--neon-cyan);">OLLAMA_MAX_LOADED_MODELS=1</code><br>
+                                <code style="color: var(--neon-cyan);">OLLAMA_KEEP_ALIVE=24h</code><br>
+                                <code style="color: var(--neon-cyan);">shm_size: 256m</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Footer -->
+    <footer class="tech-footer">
+        <div class="container">
+            <div class="tech-logos fade-up">
+                <div class="tech-logo">
+                    <i class="fab fa-node-js"></i>
+                    Node.js
+                </div>
+                <div class="tech-logo">
+                    <i class="fab fa-python"></i>
+                    Python
+                </div>
+                <div class="tech-logo">
+                    <i class="fab fa-docker"></i>
+                    Docker
+                </div>
+                <div class="tech-logo">
+                    <i class="fas fa-microchip"></i>
+                    Ollama
+                </div>
+                <div class="tech-logo">
+                    <i class="fas fa-cloud"></i>
+                    Cloudflare
+                </div>
+                <div class="tech-logo">
+                    <i class="fab fa-bootstrap"></i>
+                    Bootstrap
+                </div>
+                <div class="tech-logo">
+                    <i class="fab fa-linux"></i>
+                    Ubuntu 24.04
+                </div>
+                <div class="tech-logo">
+                    <i class="fab fa-chrome"></i>
+                    Chrome
+                </div>
+            </div>
+            <div class="footer-line">
+                <p>AMD EPYC 4 Cores &middot; 16 GB RAM &middot; CPU-only Inference &middot; Ubuntu 24.04 LTS</p>
+                <p style="margin-top: 8px; opacity: 0.5;">ISU Server Infrastructure &middot; 2026</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+    $(function() {
+
+        // ── Scroll animations ──
+        function checkFadeUp() {
+            $('.fade-up').each(function() {
+                var top = $(this).offset().top;
+                var windowBottom = $(window).scrollTop() + $(window).height();
+                if (top < windowBottom - 60) {
+                    $(this).addClass('visible');
+                }
+            });
+        }
+        $(window).on('scroll resize', checkFadeUp);
+        checkFadeUp();
+
+        // ── Smooth scroll ──
+        $('a[href^="#"]').on('click', function(e) {
+            e.preventDefault();
+            var target = $($(this).attr('href'));
+            if (target.length) {
+                $('html, body').animate({ scrollTop: target.offset().top - 80 }, 600);
+            }
+        });
+
+        // ── Navbar shrink ──
+        $(window).on('scroll', function() {
+            if ($(this).scrollTop() > 100) {
+                $('.navbar-custom').css('padding', '4px 0');
+            } else {
+                $('.navbar-custom').css('padding', '');
+            }
+        });
+
+        // ── Stat counter animation ──
+        var counted = false;
+        function animateCounters() {
+            if (counted) return;
+            var statsVisible = $('.stat-grid').offset().top < $(window).scrollTop() + $(window).height();
+            if (statsVisible) {
+                counted = true;
+                $('.stat-num').each(function() {
+                    var $this = $(this);
+                    var target = parseInt($this.data('count'));
+                    $({ val: 0 }).animate({ val: target }, {
+                        duration: 1200,
+                        easing: 'swing',
+                        step: function() { $this.text(Math.ceil(this.val)); },
+                        complete: function() { $this.text(target); }
+                    });
+                });
+            }
+        }
+        $(window).on('scroll', animateCounters);
+        animateCounters();
+
+        // ── Terminal typing animation ──
+        var lines = [
+            { type: 'prompt', text: '$ ' },
+            { type: 'cmd', text: 'systemctl status --no-pager' },
+            { type: 'output', text: '' },
+            { type: 'success', text: '  \u25cf isu-api.service          active  (running)' },
+            { type: 'success', text: '  \u25cf isu-stt.service          active  (running)' },
+            { type: 'success', text: '  \u25cf isu-voice.service        active  (running)' },
+            { type: 'success', text: '  \u25cf ollama.service           active  (running)' },
+            { type: 'success', text: '  \u25cf cloudflared.service      active  (running)' },
+            { type: 'output', text: '' },
+            { type: 'prompt', text: '$ ' },
+            { type: 'cmd', text: 'docker ps --format "{{.Names}}  {{.Status}}"' },
+            { type: 'output', text: '' },
+            { type: 'info', text: '  openclaw-zuau-openclaw-1    Up 2 hours' },
+            { type: 'output', text: '' },
+            { type: 'prompt', text: '$ ' },
+            { type: 'cmd', text: 'ollama list' },
+            { type: 'output', text: '' },
+            { type: 'info', text: '  qwen3:1.7b-notool    1.4 GB    16k ctx' },
+            { type: 'output', text: '' },
+            { type: 'prompt', text: '$ ' },
+            { type: 'cmd', text: 'free -h | grep Mem' },
+            { type: 'output', text: '' },
+            { type: 'warn', text: '  Mem:    16Gi   12Gi   3.4Gi   256Mi' },
+            { type: 'output', text: '' },
+            { type: 'prompt', text: '$ ' },
+            { type: 'cmd', text: '' },
+        ];
+
+        var $terminal = $('#terminal');
+        var lineIdx = 0;
+        var charIdx = 0;
+        var currentLine = null;
+
+        function typeNext() {
+            if (lineIdx >= lines.length) {
+                $terminal.append('<span class="cursor"></span>');
+                return;
+            }
+
+            var line = lines[lineIdx];
+
+            if (!currentLine) {
+                currentLine = $('<div></div>');
+                $terminal.append(currentLine);
+            }
+
+            if (line.text.length === 0) {
+                // empty line
+                lineIdx++;
+                currentLine = null;
+                setTimeout(typeNext, 80);
+                return;
+            }
+
+            if (line.type === 'prompt') {
+                currentLine.append('<span class="prompt">' + line.text + '</span>');
+                lineIdx++;
+                setTimeout(typeNext, 50);
+                return;
+            }
+
+            if (line.type === 'cmd') {
+                // type char by char
+                if (charIdx < line.text.length) {
+                    if (charIdx === 0) {
+                        currentLine.append('<span class="cmd"></span>');
+                    }
+                    currentLine.find('.cmd').last().text(line.text.substring(0, charIdx + 1));
+                    charIdx++;
+                    setTimeout(typeNext, 35);
+                } else {
+                    charIdx = 0;
+                    lineIdx++;
+                    currentLine = null;
+                    setTimeout(typeNext, 400);
+                }
+                return;
+            }
+
+            // output lines appear instantly
+            currentLine.addClass(line.type).text(line.text);
+            lineIdx++;
+            currentLine = null;
+            setTimeout(typeNext, 60);
+        }
+
+        setTimeout(typeNext, 800);
+
+    });
+    </script>
+</body>
+</html>
